@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriAssist Dashboard</title>
+
+  <!-- Fonts & Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap"
+rel="stylesheet">
+  <link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+  <!-- External Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.2/dist/coco-ssd.min.js"></script>
+
+  <!-- Custom CSS -->
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #e0f7fa, #f1f8e9);
+    }
+
+    .dashboard {
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 240px;
+      background: linear-gradient(145deg, #2e7d32, #388e3c);
+      color: white;
+      padding: 30px 20px;
+    }
+
+    .sidebar a {
+      color: white;
+      text-decoration: none;
+      display: block;
+      margin: 20px 0;
+      font-weight: 600;
+    }
+
+    .main-content {
+      flex: 1;
+      padding: 40px;
+      overflow-y: auto;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: 25px;
+      border: none;
+      background: #4caf50;
+      color: white;
+      cursor: pointer;
+    }
+
+    textarea, input[type="file"] {
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    .scheme-item {
+      background: #f9f9f9;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-left: 4px solid #4caf50;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="dashboard">
+    <aside class="sidebar">
+      <h2><i class="fas fa-seedling"></i> AgriAssist</h2>
+      <ul>
+        <li><a href="#" onclick="showSection('crop')"><i class="fas
+fa-leaf"></i> Crop Recommendation</a></li>
+        <li><a href="#" onclick="showSection('disease')"><i class="fas
+fa-search"></i> Disease Detection</a></li>
+        <li><a href="#" onclick="showSection('schemes')"><i class="fas
+fa-file-alt"></i> Govt Schemes</a></li>
+        <li><a href="#" onclick="showSection('community')"><i
+class="fas fa-users"></i> Community</a></li>
+        <li><a href="#" onclick="showSection('reports')"><i class="fas
+fa-download"></i> Reports</a></li>
+        <li><a href="#" onclick="logout()"><i class="fas
+fa-sign-out-alt"></i> Logout</a></li>
+      </ul>
+    </aside>
+
+    <main class="main-content">
+      <header>
+        <h1>Welcome, Farmer 👨‍🌾</h1>
+        <p>Your smart assistant for better farming decisions</p>
+      </header>
+
+      <section class="cards">
+
+        <div class="card">
+          <h3>🌱 Soil Nutrient Chart</h3>
+          <canvas id="soilChart"></canvas>
+        </div>
+
+        <div class="card">
+          <h3>🖼️ Upload Soil Image</h3>
+          <input type="file" id="soilUpload" accept="image/*">
+          <button onclick="detectSoilDisease()">Detect Soil Disease</button>
+          <p id="soilDiseaseOutput"></p>
+        </div>
+
+        <div class="card">
+          <h3>🌿 Upload Crop Image</h3>
+          <input type="file" id="cropUpload" accept="image/*">
+          <button onclick="detectCropDisease()">Detect Crop Disease</button>
+          <p id="cropDiseaseOutput"></p>
+        </div>
+
+        <div class="card">
+          <h3>📍 Your Location</h3>
+          <button onclick="getLocation()">Get Location & Suggest Crops</button>
+          <p id="locationOutput"></p>
+          <p id="cropOutput"></p>
+        </div>
+
+        <div class="card">
+          <h3>👥 Farmer Community</h3>
+          <div id="communityPosts"></div>
+          <textarea id="newPost" rows="3" placeholder="Share your
+farming tips..."></textarea>
+          <button onclick="addCommunityPost()">Post</button>
+          <button onclick="loadCommunityPosts()">Refresh</button>
+        </div>
+
+        <div class="card" id="govtSchemesCard">
+          <h3>🏛️ Government Schemes</h3>
+          <div class="scheme-item"><h4>PM-KISAN</h4><p>Crop insurance
+scheme protecting farmers from losses farmers from losses due to
+natural calamities, pests, and due to natural calamities, pests, and
+diseases. Premium diseases. Premiums are kept low: s are kept low: 2%
+for Kharif, 12% for Kharif, 1.5% for Rabi, and 5% for commercial.5%
+for Rabi, and 5% for commercial crops.</p></div>
+          <div class="scheme-item"><h4>Soil Health Card</h4><p>Focuses
+on improving irrigation facilities, promoting facilities, promoting
+micro‑irrigation micro‑irrigation (drip/sprinkler (drip/sprinkler),
+and ensuring “), and ensuring “Har Khet Ko PaniHar Khet Ko Pani” —
+water for every” — water for every field.</p></div>
+          <div class="scheme-item"><h4>PMFBY</h4><p>A unified online
+trading platform online trading platform that connects mandis across
+India, that connects mand helping farmersis across India, get better
+prices through transparent bidding and reduced middlemen.</p></div>
+        </div>
+
+        <div class="card" id="reportsCard">
+          <h3>📊 Reports</h3>
+          <p>Download a comprehensive report of all your farming operations.</p>
+          <button onclick="downloadReport()">Download Report</button>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom JS -->
+  <script src="script.js"></script>
+</body>
+</html>
